@@ -39,3 +39,20 @@
 
 # debug information files
 *.dwo
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Benchmark outputs
+benchmarks/*.csv
+
+# IDE
+.idea/
+.vscode/
+*.swp

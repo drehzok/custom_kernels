@@ -1,0 +1,17 @@
+[project]
+name = "custom-kernels"
+version = "0.1.0"
+description = "Custom GPU/TPU kernel implementations with benchmarking"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "tabulate",
+]
+
+[project.optional-dependencies]
+jax-cpu = ["jax[cpu]"]
+jax-gpu = ["jax[cuda12]"]
+jax-tpu = ["jax[tpu]"]
+torch = ["torch"]
+triton = ["triton"]
+dev = ["pytest"]
