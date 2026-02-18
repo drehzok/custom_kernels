@@ -12,6 +12,8 @@ Usage:
 """
 
 import csv
+import importlib
+import pkgutil
 import time
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -72,6 +74,7 @@ def benchmark_kernel(
     repeats: int = 10,
     correctness: bool = True,
     csv_path: str | Path | None = None,
+    auto_discover: bool = True,
 ):
     """Benchmark all registered implementations for a kernel.
 
@@ -87,6 +90,9 @@ def benchmark_kernel(
         correctness: Whether to check correctness against 'reference' impl.
         csv_path: If given, write results to this CSV file.
     """
+    if auto_discover:
+        discover_kernel_impls(kernel_name)
+
     impls = get_impls(kernel_name, device=device, framework=framework)
     if not impls:
         print(f"No implementations registered for '{kernel_name}'")
@@ -171,6 +177,33 @@ def benchmark_kernel(
             writer.writeheader()
             writer.writerows(csv_rows)
         print(f"CSV saved to {csv_path}")
+
+
+def discover_kernel_impls(kernel_name: str, *, verbose: bool = False):
+    """Import kernel modules under kernels/<kernel_name> to trigger registration."""
+    package_name = f"kernels.{kernel_name}"
+    try:
+        package = importlib.import_module(package_name)
+    except Exception as exc:
+        if verbose:
+            print(f"[discover] failed to import {package_name}: {exc}")
+        return
+
+    package_path = getattr(package, "__path__", None)
+    if package_path is None:
+        return
+
+    skip_modules = {"bench", "config"}
+    for module_info in pkgutil.iter_modules(package_path):
+        module_name = module_info.name
+        if module_name.startswith("_") or module_name in skip_modules:
+            continue
+        full_name = f"{package_name}.{module_name}"
+        try:
+            importlib.import_module(full_name)
+        except Exception as exc:
+            if verbose:
+                print(f"[discover] skipping {full_name}: {exc}")
 
 
 def _unpack_input(raw):
